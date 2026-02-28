@@ -14,9 +14,9 @@ from tkcalendar import DateEntry
 from cartopy.feature.nightshade import Nightshade
 
 
-# Globale Variablen für mehrere Satelliten
+# Globale Variablen
 tracking = False
-satellites = {}  # Dictionary für verschiedene Satelliten
+satellites = {}
 prev_satellites = {}
 satellite_paths = {}
 nightshade_feature = None
@@ -40,6 +40,7 @@ def fetch_tle_data():
         response = requests.get(url)
         if response.status_code == 200:
             data = response.text.splitlines()
+
             # Speichere die TLE-Daten lokal, um sie später zu verwenden
             with open(local_file, "w") as file:
                 file.write("\n".join(data))
@@ -62,7 +63,7 @@ def track_satellite(satellite_id, timescale, update):
 
     try:
         # Statt der API die lokale TLE-Datei verwenden
-        satellites_api = load.tle_file('satellite_data.txt')  # Lade TLE-Daten aus der richtigen lokalen Datei
+        satellites_api = load.tle_file('satellite_data.txt')
 
         # Suche nach dem Satelliten mit dem entsprechenden Namen
         satellite = next((sat for sat in satellites_api if satellite_id in sat.name), None)
@@ -113,7 +114,7 @@ def start_tracking():
             "latitudes": [],
             "point": ax.plot([], [], marker='o', color='red', markersize=8, transform=ccrs.Geodetic())[0],
             "path": ax.plot([], [], color='yellow', linewidth=1, transform=ccrs.Geodetic())[0],
-            "text": ax.text(0, 0, satellite_id, transform=ccrs.PlateCarree(), fontsize=10, color='black')  # Add text for satellite name
+            "text": ax.text(0, 0, satellite_id, transform=ccrs.PlateCarree(), fontsize=10, color='black')
         }
         ts = load.timescale()
         t = ts.now()
@@ -139,7 +140,7 @@ def stop_tracking():
         
         now = datetime.now()
 
-        # Neuen Text hinzufügen (mit aktuellem Timestamp)
+        # Neuen mit aktuellem Timestamp Text hinzufügen
         satellites[satellite_id]["text"] = ax.text(
             longitude, latitude, 
             satellite_id + " :" + now.strftime("%Y-%m-%d %H:%M:%S"),
@@ -200,7 +201,7 @@ def reset_tracking_single():
 
         del prev_satellites[satellite_id]
 
-    # Pfad vom aktuellen Satelliten entfernen (falls vorhanden)
+    # Falls vorhanden, Pfad vom aktuellen Satelliten entfernen
     if satellite_id in satellite_paths:
         try:
             satellite_paths[satellite_id].remove()
@@ -214,7 +215,7 @@ def reset_tracking_single():
 def reset_tracking_all():
     global satellites, prev_satellites, satellite_paths
 
-    # Lösche alle Satelliten aus "satellites"
+    # Lösche alle Satelliten aus satellites
     for satellite_id, elements in satellites.items():
         try:
             elements["point"].remove()
@@ -231,7 +232,7 @@ def reset_tracking_all():
 
     satellites = {}
 
-    # Lösche alle Satelliten aus "prev_satellites"
+    # Lösche alle Satelliten aus prev_satellites
     for satellite_id, satellite_data_list in prev_satellites.items():
         for satellite_data in satellite_data_list:
             try:
@@ -252,7 +253,7 @@ def reset_tracking_all():
 
     prev_satellites = {}
 
-    # Lösche alle zusätzlichen gezeichneten Pfade aus "satellite_paths"
+    # Lösche alle zusätzlichen gezeichneten Pfade aus satellite_paths
     for satellite_id, path_line in satellite_paths.items():
         try:
             path_line.remove()
@@ -267,7 +268,7 @@ def reset_tracking_all():
 # ausrechnen Button zur Anzeigung der Position des Planetens zu einem bestimmten Zeitpunkt
 def calculate():
     global prev_satellites, satellites
-    # Datum und Uhrzeit auslesen
+
     date = date_entry.get()
     hour = hour_spinbox.get()
     minute = minute_spinbox.get()
@@ -280,7 +281,7 @@ def calculate():
 
     satellite_id = satellite_var.get()
 
-    # Stop live tracking if necessary
+    # Live tracking stoppen wen nötig
     if satellite_id in satellites:
         satellites[satellite_id]["tracking"] = False
         
@@ -291,7 +292,6 @@ def calculate():
             "path": satellites[satellite_id]["path"],
         })
 
-    # Now calculate the static position regardless
     try:
         # TLE-Daten laden
         satellites_api = load.tle_file('satellite_data.txt')
@@ -305,15 +305,13 @@ def calculate():
         longitude = subpoint.longitude.degrees
         latitude = subpoint.latitude.degrees
 
-        # Plot new static point
         point = ax.plot(longitude, latitude, marker='o', color='red', markersize=8, transform=ccrs.Geodetic())[0]
         text = ax.text(longitude, latitude, f"{satellite_id} \n{skyfield_time.utc_iso()}", fontsize=6, color='black', transform=ccrs.PlateCarree())
 
-        # Add to prev_satellites
         prev_satellites.setdefault(satellite_id, []).append({
             "text": text,
             "point": point,
-            "path": None,  # no path for single calculated point
+            "path": None,
         })
 
         fig.canvas.draw()
@@ -332,11 +330,11 @@ def toggle_path():
             try:
                 satellite_paths[satellite_id].remove()
             except Exception:
-                pass  # Falls das Entfernen fehlschlägt, einfach ignorieren
+                pass
 
             del satellite_paths[satellite_id]
             fig.canvas.draw()
-            return  # Nichts weiter tun
+            return
 
         # Wenn kein Pfad existiert -> Bahn zeichnen
         satellites_api = load.tle_file('satellite_data.txt')
@@ -348,8 +346,8 @@ def toggle_path():
         ts = load.timescale()
         t0 = ts.now()
         time = int(path_spinbox.get())
-        t1 = ts.utc(t0.utc_datetime() + timedelta(minutes=time))  # 90 Minuten in die Zukunft
-        times = ts.linspace(t0, t1, 500)  # 500 Punkte für glatte Linie
+        t1 = ts.utc(t0.utc_datetime() + timedelta(minutes=time))
+        times = ts.linspace(t0, t1, 500) 
 
         geocentric_positions = satellite.at(times)
         subpoints = geocentric_positions.subpoint()
@@ -443,11 +441,11 @@ time_frame = tk.Frame(root)  # Ein Frame für die Uhrzeit-Spinboxen
 time_frame.pack(pady=5)
 
 hour_spinbox = ttk.Spinbox(time_frame, from_=0, to=23, width=5, format="%02.0f")
-hour_spinbox.set("00")  # Standardwert auf "00"
+hour_spinbox.set("00")
 hour_spinbox.pack(side="left", padx=5)
 
 minute_spinbox = ttk.Spinbox(time_frame, from_=0, to=59, width=5, format="%02.0f")
-minute_spinbox.set("00")  # Standardwert auf "00"
+minute_spinbox.set("00")
 minute_spinbox.pack(side="left", padx=5)
 
 calculate_button = tk.Button(root, text="Position zu diesem Zeitpunkt ausrechnen", command=calculate)
@@ -457,7 +455,7 @@ path_frame = tk.Frame(root)  # Ein Frame für die Uhrzeit-Spinboxen
 path_frame.pack(pady=5)
 
 path_spinbox = ttk.Spinbox(path_frame, from_=0, to=59, width=5, format="%02.0f")
-path_spinbox.set("60")  # Standardwert auf "00"
+path_spinbox.set("60")
 path_spinbox.pack(side="left", padx=5)
 
 graph_button = tk.Button(path_frame, text="Satellitenbahn für nächste angegebene Minuten toggeln", command = toggle_path,font=("TkDefaultFont", 7))

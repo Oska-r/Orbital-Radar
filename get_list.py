@@ -9,22 +9,19 @@ def get_list():
         with open(local_file, "r") as file:
             lines = file.readlines()
     else:
-        # URL for the TLE data (from the API)
         url = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle"
 
-        # Make a request to get the TLE data
         response = requests.get(url)
 
-        # Check if the request was successful
+        # Überprüfen ob die Request erfolgreich war
         if response.status_code == 200:
-            # Split the content into lines
             lines = response.text.splitlines()
 
     satellite_names = []
 
-    # Loop through the lines and extract the satellite names (which are every 1st line in each TLE group)
+    # Durch die Zeilen loopen und die Satellitennamen extrahieren
     for i in range(0, len(lines), 3):
-        satellite_name = lines[i].strip()  # The name is on the 1st line of each 3-line TLE group
+        satellite_name = lines[i].strip()
         satellite_names.append(satellite_name)
 
     satellite_names.sort()
